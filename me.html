@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthScanQR - Photo Capture Scanner</title>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <style>
+        :root {
+            --primary: #2a6ac5;
+            --secondary: #4CAF50;
+            --accent: #FF5252;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), #1a4d9e);
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            padding: 25px;
+            margin-bottom: 30px;
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-title {
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--light-gray);
+            font-size: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--light-gray);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s ease;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(42, 106, 197, 0.2);
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            background-color: #1a4d9e;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #3d8b40;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+        }
+        
+        .btn-danger:hover {
+            background-color: #bd2130;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning);
+            color: var(--dark);
+        }
+        
+        .btn-warning:hover {
+            background-color: #e0a800;
+        }
+        
+        .camera-container {
+            width: 100%;
+            margin: 20px 0;
+            position: relative;
+        }
+        
+        #video {
+            width: 100%;
+            border-radius: 8px;
+            background-color: var(--dark);
+        }
+        
+        #canvas {
+            display: none;
+        }
+        
+        .scan-area {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 250px;
+            border: 2px solid var(--secondary);
+            border-radius: 8px;
+            box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.3);
+        }
+        
+        .qr-result {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: var(--light);
+        }
+        
+        .qr-generated {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+        }
+        
+        #generatedQR {
+            width: 250px;
+            height: 250px;
+            margin: 15px 0;
+            padding: 10px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .user-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .user-photo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .photo-preview {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--primary);
+            margin-bottom: 15px;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        
+        .tab {
+            padding: 12px 25px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--gray);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .medical-info {
+            background-color: #e8f4ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .medical-info h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .info-item {
+            margin-bottom: 10px;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .captured-photos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .captured-photo {
+            width: 150px;
+            height: 150px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 2px solid var(--primary);
+        }
+        
+        .photo-container {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .delete-photo {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        .status-indicator {
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .status-scanning {
+            background-color: var(--warning);
+            color: var(--dark);
+        }
+        
+        .status-success {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .status-error {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .upload-container {
+            margin: 20px 0;
+            text-align: center;
+            padding: 20px;
+            border: 2px dashed var(--light-gray);
+            border-radius: 8px;
+        }
+        
+        .upload-preview {
+            max-width: 300px;
+            max-height: 300px;
+            margin: 15px auto;
+            display: block;
+            border-radius: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .user-info, .info-grid, .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .scan-area {
+                width: 200px;
+                height: 200px;
+            }
+            
+            .btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+            
+            .upload-preview {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>HealthScanQR</h1>
+            <p>Your emergency medical information always accessible</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="user">User Dashboard</div>
+            <div class="tab" data-tab="scanner">QR Scanner</div>
+        </div>
+        
+        <div class="tab-content active" id="user-tab">
+            <div class="card">
+                <h2 class="card-title">Your Medical Information</h2>
+                
+                <div class="user-info">
+                    <div>
+                        <div class="form-group">
+                            <label for="name">Full Name</label>
+                            <input type="text" id="name" placeholder="John Doe" value="John Doe">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="dob">Date of Birth</label>
+                            <input type="date" id="dob" value="1990-01-15">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="bloodType">Blood Type</label>
+                            <select id="bloodType">
+                                <option value="">Select Blood Type</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                                <option value="O+" selected>O+</option>
+                                <option value="O-">O-</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="allergies">Allergies</label>
+                            <textarea id="allergies" rows="3" placeholder="List any allergies">Penicillin, Peanuts</textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="user-photo">
+                        <img src="https://via.placeholder.com/150" alt="Profile Preview" class="photo-preview" id="profilePreview">
+                        <input type="file" id="profileUpload" accept="image/*" style="display: none;">
+                        <button class="btn" onclick="document.getElementById('profileUpload').click()">Upload Photo</button>
+                        
+                        <div class="form-group">
+                            <label for="emergencyContact">Emergency Contact</label>
+                            <input type="text" id="emergencyContact" placeholder="Name and Phone Number" value="Jane Doe - (555) 123-4567">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="medications">Current Medications</label>
+                            <textarea id="medications" rows="3" placeholder="List current medications">Lisinopril 10mg daily, Metformin 500mg twice daily</textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="conditions">Medical Conditions</label>
+                    <textarea id="conditions" rows="3" placeholder="List any medical conditions">Hypertension, Type 2 Diabetes</textarea>
+                </div>
+                
+                <button class="btn" onclick="generateQRCode()">Generate QR Code</button>
+            </div>
+            
+            <div class="card qr-generated">
+                <h2 class="card-title">Your QR Code</h2>
+                <p>Print this QR code and keep it in your wallet or phone case for emergencies</p>
+                <canvas id="generatedQR"></canvas>
+                <button class="btn btn-secondary" onclick="printQRCode()">Print QR Code</button>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="scanner-tab">
+            <div class="card">
+                <h2 class="card-title">Scan QR Code <span id="scanStatus" class="status-indicator status-scanning" style="display:none">Scanning...</span></h2>
+                <p>Position the QR code within the frame to scan. You can also capture photos during scanning or upload an existing photo.</p>
+                
+                <div class="camera-container">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas"></canvas>
+                    <div class="scan-area"></div>
+                </div>
+                
+                <div style="display: flex; flex-wrap: wrap; justify-content: center;">
+                    <button class="btn" id="startButton">Start Camera</button>
+                    <button class="btn btn-secondary" id="captureButton" style="display: none;">Capture Photo</button>
+                    <button class="btn btn-warning" id="stopButton" style="display: none;">Stop Camera</button>
+                </div>
+                
+                <!-- Upload Photo Section -->
+                <div class="upload-container">
+                    <h3>Or Upload a Photo</h3>
+                    <input type="file" id="photoUpload" accept="image/*" style="display: none;">
+                    <button class="btn" onclick="document.getElementById('photoUpload').click()">Select Photo</button>
+                    <img id="uploadPreview" class="upload-preview" style="display: none;">
+                    <button class="btn btn-secondary" id="scanUploadButton" style="display: none; margin-top: 10px;" onclick="scanUploadedPhoto()">Scan QR in Photo</button>
+                </div>
+                
+                <div class="qr-result" id="scanResult" style="display: none;">
+                    <h3>Scan Result</h3>
+                    <div id="scannedData"></div>
+                </div>
+                
+                <div id="photoGallery" style="display: none;">
+                    <h3 style="margin-top: 20px;">Captured Photos</h3>
+                    <div class="captured-photos" id="capturedPhotos"></div>
+                </div>
+            </div>
+            
+            <div class="card medical-info" id="medicalData" style="display: none;">
+                <h2 class="card-title">Medical Information</h2>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Name:</span>
+                        <span id="data-name">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Date of Birth:</span>
+                        <span id="data-dob">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Blood Type:</span>
+                        <span id="data-blood">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Allergies:</span>
+                        <span id="data-allergies">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Medications:</span>
+                        <span id="data-medications">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Conditions:</span>
+                        <span id="data-conditions">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Emergency Contact:</span>
+                        <span id="data-contact">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>HealthScanQR - Emergency Medical Information System | Now with Photo Capture</p>
+        </footer>
+    </div>
+
+    <script>
+        // Tab switching functionality
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                
+                tab.classList.add('active');
+                document.getElementById(`${tab.dataset.tab}-tab`).classList.add('active');
+            });
+        });
+        
+        // Profile photo upload preview
+        document.getElementById('profileUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    document.getElementById('profilePreview').src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // QR Code Generation
+        function generateQRCode() {
+            const userData = {
+                name: document.getElementById('name').value || 'Not provided',
+                dob: document.getElementById('dob').value || 'Not provided',
+                bloodType: document.getElementById('bloodType').value || 'Not provided',
+                allergies: document.getElementById('allergies').value || 'None',
+                medications: document.getElementById('medications').value || 'None',
+                conditions: document.getElementById('conditions').value || 'None',
+                emergencyContact: document.getElementById('emergencyContact').value || 'Not provided'
+            };
+            
+            const dataString = JSON.stringify(userData);
+            
+            // Generate QR code
+            QRCode.toCanvas(document.getElementById('generatedQR'), dataString, {
+                width: 250,
+                margin: 1,
+                color: {
+                    dark: '#2a6ac5',
+                    light: '#ffffff'
+                }
+            }, function(error) {
+                if (error) console.error(error);
+                console.log('QR code generated!');
+            });
+        }
+        
+        function printQRCode() {
+            const userData = {
+                name: document.getElementById('name').value || 'Not provided',
+                dob: document.getElementById('dob').value || 'Not provided',
+                bloodType: document.getElementById('bloodType').value || 'Not provided',
+                allergies: document.getElementById('allergies').value || 'None',
+                medications: document.getElementById('medications').value || 'None',
+                conditions: document.getElementById('conditions').value || 'None',
+                emergencyContact: document.getElementById('emergencyContact').value || 'Not provided'
+            };
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Print QR Code</title>
+                        <style>
+                            body { 
+                                text-align: center; 
+                                font-family: Arial, sans-serif;
+                                padding: 30px;
+                            }
+                            h2 { color: #2a6ac5; }
+                            canvas { margin: 20px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+                        </style>
+                    </head>
+                    <body>
+                        <h2>HealthScanQR Emergency Code</h2>
+                        <p>In case of emergency, scan this code for medical information</p>
+                        <canvas id="printQR"></canvas>
+                        <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"><\/script>
+                        <script>
+                            const userData = ${JSON.stringify(userData)};
+                            
+                            QRCode.toCanvas(document.getElementById('printQR'), JSON.stringify(userData), {
+                                width: 300,
+                                margin: 1,
+                                color: {
+                                    dark: '#2a6ac5',
+                                    light: '#ffffff'
+                                }
+                            });
+                        <\/script>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+        
+        // QR Code Scanning with Photo Capture
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const startButton = document.getElementById("startButton");
+        const captureButton = document.getElementById("captureButton");
+        const stopButton = document.getElementById("stopButton");
+        const scanResult = document.getElementById("scanResult");
+        const scannedData = document.getElementById("scannedData");
+        const photoGallery = document.getElementById("photoGallery");
+        const capturedPhotos = document.getElementById("capturedPhotos");
+        const scanStatus = document.getElementById("scanStatus");
+        const photoUpload = document.getElementById("photoUpload");
+        const uploadPreview = document.getElementById("uploadPreview");
+        const scanUploadButton = document.getElementById("scanUploadButton");
+        const ctx = canvas.getContext("2d");
+        let scanningInterval;
+        let capturedImages = [];
+        let isScanning = false;
+
+        // Handle photo upload for QR scanning
+        photoUpload.addEventListener("change", function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    uploadPreview.src = event.target.result;
+                    uploadPreview.style.display = "block";
+                    scanUploadButton.style.display = "inline-block";
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Function to scan QR code from uploaded photo
+        function scanUploadedPhoto() {
+            if (!uploadPreview.src) return;
+            
+            scanStatus.textContent = "Processing...";
+            scanStatus.className = "status-indicator status-scanning";
+            scanStatus.style.display = "inline-block";
+            
+            // Create a temporary canvas to process the image
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            const img = new Image();
+            
+            img.onload = function() {
+                tempCanvas.width = img.width;
+                tempCanvas.height = img.height;
+                tempCtx.drawImage(img, 0, 0, tempCanvas.width, tempCanvas.height);
+                
+                const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: "dontInvert",
+                });
+                
+                if (code) {
+                    try {
+                        // Try to parse as JSON first
+                        const data = JSON.parse(code.data);
+                        displayScannedData(data);
+                        
+                        // Add visual feedback for successful scan
+                        scanStatus.textContent = "Scan Successful!";
+                        scanStatus.className = "status-indicator status-success";
+                        
+                    } catch (e) {
+                        // If not JSON, try to parse as text with field markers
+                        const parsedData = parseTextData(code.data);
+                        if (parsedData) {
+                            displayScannedData(parsedData);
+                            
+                            // Add visual feedback for successful scan
+                            scanStatus.textContent = "Scan Successful!";
+                            scanStatus.className = "status-indicator status-success";
+                        } else {
+                            scannedData.innerHTML = `<p>Scanned: ${code.data}</p>`;
+                            scanResult.style.display = "block";
+                            
+                            // Show error for non-medical QR code
+                            scanStatus.textContent = "Not a medical QR code";
+                            scanStatus.className = "status-indicator status-error";
+                        }
+                    }
+                } else {
+                    scanStatus.textContent = "No QR code found";
+                    scanStatus.className = "status-indicator status-error";
+                    alert("No QR code found in the uploaded image. Please try another image.");
+                }
+                
+                // Hide status after 3 seconds
+                setTimeout(() => {
+                    scanStatus.style.display = "none";
+                }, 3000);
+            };
+            
+            img.src = uploadPreview.src;
+        }
+
+        startButton.addEventListener("click", function() {
+            startButton.style.display = "none";
+            captureButton.style.display = "inline-block";
+            stopButton.style.display = "inline-block";
+            scanStatus.style.display = "inline-block";
+            isScanning = true;
+            
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+                .then(function(stream) {
+                    video.srcObject = stream;
+                    video.setAttribute("playsinline", true);
+                    video.play();
+                    requestAnimationFrame(scanQR);
+                })
+                .catch(function(err) {
+                    console.error("Error accessing camera: ", err);
+                    alert("Unable to access camera: " + err.message);
+                    startButton.style.display = "inline-block";
+                    captureButton.style.display = "none";
+                    stopButton.style.display = "none";
+                    scanStatus.style.display = "none";
+                    isScanning = false;
+                });
+        });
+
+        captureButton.addEventListener("click", function() {
+            capturePhoto();
+        });
+
+        stopButton.addEventListener("click", function() {
+            stopButton.style.display = "none";
+            captureButton.style.display = "none";
+            startButton.style.display = "inline-block";
+            scanStatus.style.display = "none";
+            
+            isScanning = false;
+            const stream = video.srcObject;
+            if (stream) {
+                const tracks = stream.getTracks();
+                tracks.forEach(track => track.stop());
+            }
+            video.srcObject = null;
+        });
+
+        function capturePhoto() {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const context = canvas.getContext('2d');
+            
+            // Draw the current video frame to the canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Convert to data URL
+            const imageData = canvas.toDataURL('image/png');
+            
+            // Store the image
+            capturedImages.push(imageData);
+            
+            // Update the gallery
+            updatePhotoGallery();
+        }
+
+        function updatePhotoGallery() {
+            // Clear existing gallery
+            capturedPhotos.innerHTML = '';
+            
+            // Add each captured image to the gallery
+            capturedImages.forEach((imgData, index) => {
+                const container = document.createElement('div');
+                container.className = 'photo-container';
+                
+                const img = document.createElement('img');
+                img.src = imgData;
+                img.className = 'captured-photo';
+                
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'delete-photo';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.onclick = function() {
+                    capturedImages.splice(index, 1);
+                    updatePhotoGallery();
+                };
+                
+                container.appendChild(img);
+                container.appendChild(deleteBtn);
+                capturedPhotos.appendChild(container);
+            });
+            
+            // Show gallery if we have photos
+            if (capturedImages.length > 0) {
+                photoGallery.style.display = 'block';
+            } else {
+                photoGallery.style.display = 'none';
+            }
+        }
+
+        function scanQR() {
+            if (!isScanning) return;
+            
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.height = video.videoHeight;
+                canvas.width = video.videoWidth;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: "dontInvert",
+                });
+                
+                if (code) {
+                    drawRect(code.location);
+                    try {
+                        // Try to parse as JSON first
+                        const data = JSON.parse(code.data);
+                        displayScannedData(data);
+                        
+                        // Add visual feedback for successful scan
+                        scanStatus.textContent = "Scan Successful!";
+                        scanStatus.className = "status-indicator status-success";
+                        
+                        // Stop scanning after successful read
+                        setTimeout(() => {
+                            isScanning = false;
+                            scanStatus.style.display = "none";
+                        }, 2000);
+                        
+                    } catch (e) {
+                        // If not JSON, try to parse as text with field markers
+                        const parsedData = parseTextData(code.data);
+                        if (parsedData) {
+                            displayScannedData(parsedData);
+                            
+                            // Add visual feedback for successful scan
+                            scanStatus.textContent = "Scan Successful!";
+                            scanStatus.className = "status-indicator status-success";
+                            
+                            // Stop scanning after successful read
+                            setTimeout(() => {
+                                isScanning = false;
+                                scanStatus.style.display = "none";
+                            }, 2000);
+                        } else {
+                            scannedData.innerHTML = `<p>Scanned: ${code.data}</p>`;
+                            scanResult.style.display = "block";
+                            
+                            // Show error for non-medical QR code
+                            scanStatus.textContent = "Not a medical QR code";
+                            scanStatus.className = "status-indicator status-error";
+                        }
+                    }
+                } else {
+                    scanStatus.textContent = "Scanning...";
+                    scanStatus.className = "status-indicator status-scanning";
+                }
+            }
+            
+            if (isScanning) {
+                requestAnimationFrame(scanQR);
+            }
+        }
+
+        function parseTextData(text) {
+            // Try to parse text data with common field markers
+            const data = {};
+            
+            // Look for common field patterns
+            const nameMatch = text.match(/Name:([^\n\r]*)/i);
+            if (nameMatch) data.name = nameMatch[1].trim();
+            
+            const dobMatch = text.match(/Date of Birth:([^\n\r]*)/i);
+            if (dobMatch) data.dob = dobMatch[1].trim();
+            
+            const bloodMatch = text.match(/Blood Type:([^\n\r]*)/i);
+            if (bloodMatch) data.bloodType = bloodMatch[1].trim();
+            
+            const allergiesMatch = text.match(/Allergies:([^\n\r]*)/i);
+            if (allergiesMatch) data.allergies = allergiesMatch[1].trim();
+            
+            const medsMatch = text.match(/Medications:([^\n\r]*)/i);
+            if (medsMatch) data.medications = medsMatch[1].trim();
+            
+            const conditionsMatch = text.match(/Conditions:([^\n\r]*)/i);
+            if (conditionsMatch) data.conditions = conditionsMatch[1].trim();
+            
+            const contactMatch = text.match(/Emergency Contact:([^\n\r]*)/i);
+            if (contactMatch) data.emergencyContact = contactMatch[1].trim();
+            
+            // If we found at least one field, return the data
+            return Object.keys(data).length > 0 ? data : null;
+        }
+
+        function drawRect(location) {
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "#4CAF50";
+            ctx.beginPath();
+            ctx.moveTo(location.topLeftCorner.x, location.topLeftCorner.y);
+            ctx.lineTo(location.topRightCorner.x, location.topRightCorner.y);
+            ctx.lineTo(location.bottomRightCorner.x, location.bottomRightCorner.y);
+            ctx.lineTo(location.bottomLeftCorner.x, location.bottomLeftCorner.y);
+            ctx.closePath();
+            ctx.stroke();
+        }
+
+        function displayScannedData(data) {
+            scannedData.innerHTML = `
+                <p><strong>Name:</strong> ${data.name || 'Not provided'}</p>
+                <p><strong>DOB:</strong> ${data.dob || 'Not provided'}</p>
+                <p><strong>Blood Type:</strong> ${data.bloodType || 'Not provided'}</p>
+            `;
+            scanResult.style.display = "block";
+            
+            // Update medical info panel with all data fields
+            document.getElementById('data-name').textContent = data.name || 'Not provided';
+            document.getElementById('data-dob').textContent = data.dob || 'Not provided';
+            document.getElementById('data-blood').textContent = data.bloodType || 'Not provided';
+            document.getElementById('data-allergies').textContent = data.allergies || 'None';
+            document.getElementById('data-medications').textContent = data.medications || 'None';
+            document.getElementById('data-conditions').textContent = data.conditions || 'None';
+            document.getElementById('data-contact').textContent = data.emergencyContact || 'Not provided';
+            
+            document.getElementById('medicalData').style.display = 'block';
+        }
+        
+        // Initialize with sample data for demo
+        window.onload = function() {
+            // Generate a QR code on load for demo purposes
+            setTimeout(generateQRCode, 500);
+        };
+    </script>
+</body>
+</html>
